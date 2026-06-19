@@ -1,0 +1,51 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: smartsupport
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/smartsupport
+      JWT_SECRET: supersecret
+      OPENAI_API_KEY: your_openai_key
+      STRIPE_SECRET_KEY: your_stripe_secret
+      STRIPE_WEBHOOK_SECRET: your_stripe_webhook_secret
+      TWILIO_ACCOUNT_SID: your_twilio_sid
+      TWILIO_AUTH_TOKEN: your_twilio_auth_token
+      TWILIO_WHATSAPP_FROM: your_whatsapp_number
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      - db
+    ports:
+      - '5000:5000'
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        BACKEND_URL: http://backend:5000
+    environment:
+      BACKEND_URL: http://backend:5000
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: your_nextauth_secret
+    depends_on:
+      - backend
+    ports:
+      - '3000:3000'
+
+volumes:
+  db-data:
